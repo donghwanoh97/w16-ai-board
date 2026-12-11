@@ -11,13 +11,21 @@
   <h1 id="title"></h1>
   <p id="info"></p>
   <p id="content"></p>
+  <p id="actions" hidden>
+    <a id="edit">수정</a>
+    <button id="delete">삭제</button>
+  </p>
+  <p id="error" role="alert"></p>
   <a href="/">목록으로</a>
 
   <script>
-    // 주소의 ?id= 값으로 게시글 하나를 받아 화면에 그립니다.
+    // 주소의 ?id= 값으로 어떤 글인지 구분합니다.
+    const id = new URLSearchParams(location.search).get("id");
+    const apiUrl = `/api/posts/${encodeURIComponent(id)}`;
+
+    // 게시글 하나를 받아 화면에 그립니다.
     async function loadPost() {
-      const id = new URLSearchParams(location.search).get("id");
-      const response = await fetch(`/api/posts/${encodeURIComponent(id)}`);
+      const response = await fetch(apiUrl);
       const post = await response.json();
       if (!response.ok) {
         document.querySelector("#title").textContent = post.error;
@@ -29,7 +37,22 @@
       document.querySelector("#info").textContent =
         `작성자: ${post.author} | 태그: ${post.tags.join(", ") || "없음"} | 작성일: ${date}`;
       document.querySelector("#content").textContent = post.content;
+      document.querySelector("#edit").href = `/write.html?id=${post._id}`;
+      document.querySelector("#actions").hidden = false;
     }
+
+    // 삭제 버튼을 누르면 한 번 더 확인한 뒤 지우고 목록으로 돌아갑니다.
+    document.querySelector("#delete").addEventListener("click", async () => {
+      if (!confirm("이 글을 삭제할까요? 되돌릴 수 없습니다.")) return;
+      const response = await fetch(apiUrl, { method: "DELETE" });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        document.querySelector("#error").textContent = data.error ?? "글을 삭제하지 못했습니다.";
+        return;
+      }
+      location.href = "/";
+    });
+
     loadPost();
   </script>
 </body>

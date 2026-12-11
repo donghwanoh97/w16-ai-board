@@ -5,29 +5,58 @@
   <title>글쓰기 - w16 AI 게시판</title>
 </head>
 <body>
-  <h1>글쓰기</h1>
+  <h1 id="heading">글쓰기</h1>
   <form id="post-form">
     <p><input name="title" placeholder="제목" required></p>
     <p><input name="author" placeholder="작성자" required></p>
     <p><textarea name="content" placeholder="내용" rows="5" required></textarea></p>
     <p><input name="tags" placeholder="태그 (쉼표로 구분)"></p>
-    <button>등록</button>
-    <a href="/">취소</a>
+    <button id="submit">등록</button>
+    <a id="cancel" href="/">취소</a>
     <p id="error" role="alert"></p>
   </form>
 
   <script>
-    // 등록 버튼을 누르면 입력값을 API로 보내고, 저장되면 목록 페이지로 돌아갑니다.
-    document.querySelector("#post-form").addEventListener("submit", async (event) => {
+    // 주소에 ?id= 값이 있으면 글 수정, 없으면 새 글쓰기입니다.
+    const id = new URLSearchParams(location.search).get("id");
+    const apiUrl = id ? `/api/posts/${encodeURIComponent(id)}` : "/api/posts";
+    const nextUrl = id ? `/post.html?id=${encodeURIComponent(id)}` : "/";
+    const form = document.querySelector("#post-form");
+    const submit = document.querySelector("#submit");
+
+    // 수정할 때는 기존 글을 불러와 입력칸을 채웁니다.
+    async function loadPost() {
+      document.title = "글 수정 - w16 AI 게시판";
+      document.querySelector("#heading").textContent = "글 수정";
+      document.querySelector("#cancel").href = nextUrl;
+      submit.textContent = "수정";
+      submit.disabled = true; // 다 불러오기 전에 저장하지 못하게 막습니다.
+
+      const response = await fetch(apiUrl);
+      const post = await response.json();
+      if (!response.ok) {
+        document.querySelector("#error").textContent = post.error;
+        return;
+      }
+      for (const name of ["title", "author", "content"]) {
+        form.elements[name].value = post[name];
+      }
+      form.elements.tags.value = post.tags.join(", ");
+      submit.disabled = false;
+    }
+    if (id) loadPost();
+
+    // 버튼을 누르면 입력값을 API로 보내고, 저장되면 다음 페이지로 이동합니다.
+    form.addEventListener("submit", async (event) => {
       event.preventDefault(); // 페이지가 새로고침되는 기본 동작을 막습니다.
       const error = document.querySelector("#error");
       error.textContent = "";
 
-      const post = Object.fromEntries(new FormData(event.target));
+      const post = Object.fromEntries(new FormData(form));
       post.tags = post.tags.split(","); // "AI, RAG" -> ["AI", " RAG"] (공백은 서버가 정리합니다)
 
-      const response = await fetch("/api/posts", {
-        method: "POST",
+      const response = await fetch(apiUrl, {
+        method: id ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(post),
       });
@@ -36,7 +65,7 @@
         error.textContent = data.error ?? "글을 저장하지 못했습니다.";
         return;
       }
-      location.href = "/";
+      location.href = nextUrl;
     });
   </script>
 </body>
