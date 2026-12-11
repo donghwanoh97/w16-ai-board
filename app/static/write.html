@@ -2,19 +2,28 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <title>글쓰기 - w16 AI 게시판</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>글쓰기 - AI-Board</title>
+  <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <h1 id="heading">글쓰기</h1>
-  <form id="post-form">
-    <p><input name="title" placeholder="제목" required></p>
-    <p><input name="author" placeholder="작성자" required></p>
-    <p><textarea name="content" placeholder="내용" rows="5" required></textarea></p>
-    <p><input name="tags" placeholder="태그 (쉼표로 구분)"></p>
-    <button id="submit">등록</button>
-    <a id="cancel" href="/">취소</a>
-    <p id="error" role="alert"></p>
-  </form>
+  <header>
+    <a class="logo" href="/">AI-Board</a>
+  </header>
+  <main>
+    <h1 id="heading">글쓰기</h1>
+    <form id="post-form">
+      <input name="title" placeholder="제목" aria-label="제목" required>
+      <input name="author" placeholder="작성자" aria-label="작성자" required>
+      <textarea name="content" placeholder="내용" aria-label="내용" required></textarea>
+      <input name="tags" placeholder="태그 (쉼표로 구분)" aria-label="태그 (쉼표로 구분)">
+      <div class="form-actions">
+        <button id="submit" class="button">등록</button>
+        <a id="cancel" href="/">취소</a>
+      </div>
+      <p id="error" class="error" role="alert"></p>
+    </form>
+  </main>
 
   <script>
     // 주소에 ?id= 값이 있으면 글 수정, 없으면 새 글쓰기입니다.
@@ -26,7 +35,7 @@
 
     // 수정할 때는 기존 글을 불러와 입력칸을 채웁니다.
     async function loadPost() {
-      document.title = "글 수정 - w16 AI 게시판";
+      document.title = "글 수정 - AI-Board";
       document.querySelector("#heading").textContent = "글 수정";
       document.querySelector("#cancel").href = nextUrl;
       submit.textContent = "수정";

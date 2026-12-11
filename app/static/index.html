@@ -2,40 +2,48 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <title>w16 AI 게시판</title>
-  <style>
-    th, td { padding: 4px 12px; text-align: left; }
-  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI-Board</title>
+  <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <h1>w16 AI 게시판</h1>
-  <!-- 버튼을 누르면 글쓰기 페이지로 이동합니다. -->
-  <form action="/write.html"><button>글쓰기</button></form>
-  <table>
-    <thead>
-      <tr><th>제목</th><th>작성자</th><th>태그</th><th>작성일</th></tr>
-    </thead>
-    <tbody id="posts"></tbody>
-  </table>
+  <header>
+    <a class="logo" href="/">AI-Board</a>
+    <a class="button" href="/write.html">글쓰기</a>
+  </header>
+  <main>
+    <h1>게시글 목록</h1>
+    <div id="posts"></div>
+  </main>
 
   <script>
+    // 태그 이름, 클래스, 글자를 받아 HTML 요소를 만듭니다.
+    function element(name, className, text) {
+      const el = document.createElement(name);
+      el.className = className;
+      el.textContent = text;
+      return el;
+    }
+
     // 게시글 목록을 API에서 받아 화면에 그립니다.
     async function loadPosts() {
       const response = await fetch("/api/posts");
       const posts = await response.json();
       for (const post of posts) {
-        const row = document.querySelector("#posts").insertRow();
-        const date = new Date(post.created_at).toLocaleDateString("ko-KR");
-
         // 제목을 누르면 상세 페이지로 이동합니다.
-        const link = document.createElement("a");
+        const link = element("a", "", post.title);
         link.href = `/post.html?id=${post._id}`;
-        link.textContent = post.title;
-        row.insertCell().append(link);
+        const title = document.createElement("h2");
+        title.append(link);
 
-        for (const text of [post.author, post.tags.join(", "), date]) {
-          row.insertCell().textContent = text;
-        }
+        const meta = element("div", "meta", "");
+        const date = new Date(post.created_at).toLocaleDateString("ko-KR");
+        meta.append(element("span", "", `by ${post.author}`), element("span", "", date));
+        for (const tag of post.tags) meta.append(element("span", "tag", tag));
+
+        const article = document.createElement("article");
+        article.append(title, element("p", "excerpt", post.content), meta);
+        document.querySelector("#posts").append(article);
       }
     }
     loadPosts();

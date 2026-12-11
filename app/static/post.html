@@ -2,21 +2,32 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8">
-  <title>w16 AI 게시판</title>
-  <style>
-    #content { white-space: pre-wrap; } /* 내용의 줄바꿈을 그대로 보여줍니다. */
-  </style>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>AI-Board</title>
+  <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-  <h1 id="title"></h1>
-  <p id="info"></p>
-  <p id="content"></p>
-  <p id="actions" hidden>
-    <a id="edit">수정</a>
-    <button id="delete">삭제</button>
-  </p>
-  <p id="error" role="alert"></p>
-  <a href="/">목록으로</a>
+  <header>
+    <a class="logo" href="/">AI-Board</a>
+    <a class="button" href="/write.html">글쓰기</a>
+  </header>
+  <main class="post">
+    <h1 id="title"></h1>
+    <div id="body" hidden>
+      <div class="meta"><span id="author"></span><span id="date"></span></div>
+      <hr class="divider">
+      <p id="content"></p>
+      <div id="tags"></div>
+    </div>
+    <p id="error" class="error" role="alert"></p>
+    <footer>
+      <a href="/">목록으로</a>
+      <div id="actions" hidden>
+        <a id="edit">수정</a>
+        <button id="delete">삭제</button>
+      </div>
+    </footer>
+  </main>
 
   <script>
     // 주소의 ?id= 값으로 어떤 글인지 구분합니다.
@@ -32,12 +43,19 @@
         return;
       }
       const date = new Date(post.created_at).toLocaleString("ko-KR");
-      document.title = `${post.title} - w16 AI 게시판`;
+      document.title = `${post.title} - AI-Board`;
       document.querySelector("#title").textContent = post.title;
-      document.querySelector("#info").textContent =
-        `작성자: ${post.author} | 태그: ${post.tags.join(", ") || "없음"} | 작성일: ${date}`;
+      document.querySelector("#author").textContent = `by ${post.author}`;
+      document.querySelector("#date").textContent = date;
+      for (const tag of post.tags) {
+        const span = document.createElement("span");
+        span.className = "tag";
+        span.textContent = tag;
+        document.querySelector("#tags").append(span);
+      }
       document.querySelector("#content").textContent = post.content;
       document.querySelector("#edit").href = `/write.html?id=${post._id}`;
+      document.querySelector("#body").hidden = false;
       document.querySelector("#actions").hidden = false;
     }
 
