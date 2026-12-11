@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>게시글 - w16 AI 게시판</title>
+</head>
+<body>
+  <p><a href="/">홈</a> | <a href="/write.html">글쓰기</a></p>
+  <div id="post">불러오는 중...</div>
+
+  <script>
+    async function loadPost() {
+      // 주소의 ?id=... 값을 읽습니다.
+      const id = new URLSearchParams(location.search).get("id");
+      const box = document.getElementById("post");
+
+      // GET /api/posts/<id> 로 게시글을 받아옵니다.
+      const res = await fetch(`/api/posts/${id}`);
+      const data = await res.json();
+
+      if (!res.ok) {
+        box.textContent = data.error;
+        return;
+      }
+
+      // textContent를 쓰면 글 안의 HTML이 실행되지 않아 안전합니다.
+      box.innerHTML = "<h1></h1><p></p><pre></pre>";
+      box.querySelector("h1").textContent = data.title;
+      box.querySelector("p").textContent = `${data.author} · ${new Date(data.created_at).toLocaleString()}`;
+      box.querySelector("pre").textContent = data.content;
+    }
+
+    loadPost();
+  </script>
+</body>
+</html>

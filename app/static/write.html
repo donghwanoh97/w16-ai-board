@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>글쓰기 - w16 AI 게시판</title>
+</head>
+<body>
+  <h1>글쓰기</h1>
+  <form id="post-form">
+    <p><input name="title" placeholder="제목" maxlength="100" required></p>
+    <p><input name="author" placeholder="작성자 (비우면 익명)"></p>
+    <p><textarea name="content" placeholder="내용" rows="8" cols="50" required></textarea></p>
+    <button type="submit">저장</button>
+  </form>
+  <p id="message"></p>
+
+  <script>
+    const form = document.getElementById("post-form");
+    const message = document.getElementById("message");
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault(); // 페이지가 새로고침되지 않게 막습니다.
+
+      // POST /api/posts 로 JSON을 보냅니다.
+      const res = await fetch("/api/posts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: form.title.value,
+          author: form.author.value,
+          content: form.content.value,
+        }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        message.textContent = data.error; // 서버가 보낸 에러 메시지
+        return;
+      }
+      // 저장에 성공하면 상세 페이지로 이동합니다.
+      location.href = `/post.html?id=${data.id}`;
+    });
+  </script>
+</body>
+</html>
