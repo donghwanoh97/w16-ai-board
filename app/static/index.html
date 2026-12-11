@@ -14,6 +14,7 @@
   <main>
     <h1>게시글 목록</h1>
     <div id="posts"></div>
+    <nav id="pages" aria-label="페이지"></nav>
   </main>
 
   <script>
@@ -27,8 +28,10 @@
 
     // 게시글 목록을 API에서 받아 화면에 그립니다.
     async function loadPosts() {
-      const response = await fetch("/api/posts");
-      const posts = await response.json();
+      // 주소의 ?page= 값으로 몇 번째 페이지인지 구분합니다. 없으면 1페이지입니다.
+      const pageParam = new URLSearchParams(location.search).get("page") ?? "1";
+      const response = await fetch(`/api/posts?page=${encodeURIComponent(pageParam)}`);
+      const { posts, page, total_pages } = await response.json();
       for (const post of posts) {
         // 제목을 누르면 상세 페이지로 이동합니다.
         const link = element("a", "", post.title);
@@ -45,6 +48,22 @@
         article.append(title, element("p", "excerpt", post.content), meta);
         document.querySelector("#posts").append(article);
       }
+      drawPages(page, total_pages);
+    }
+
+    // 목록 아래에 이전, 페이지 번호, 다음 링크를 그립니다.
+    function drawPages(page, totalPages) {
+      if (totalPages === 1) return;
+      const nav = document.querySelector("#pages");
+      const addLink = (text, target) => {
+        const link = element("a", "", text);
+        link.href = `/?page=${target}`;
+        if (target === page) link.setAttribute("aria-current", "page"); // 현재 페이지 표시
+        nav.append(link);
+      };
+      if (page > 1) addLink("이전", page - 1);
+      for (let n = 1; n <= totalPages; n++) addLink(n, n);
+      if (page < totalPages) addLink("다음", page + 1);
     }
     loadPosts();
   </script>

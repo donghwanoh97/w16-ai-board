@@ -8,6 +8,7 @@ from db import db
 app = Flask(__name__, static_folder="static", static_url_path="")
 
 NOT_FOUND = "게시글을 찾을 수 없습니다."
+PAGE_SIZE = 10  # 목록 한 페이지에 보여줄 글 개수
 
 
 @app.route("/")
@@ -70,8 +71,20 @@ def read_post_input():
 
 @app.route("/api/posts")
 def list_posts():
-    # 최신 글부터 가져옵니다.
-    return jsonify([to_json(post) for post in db.posts.find().sort("_id", -1)])
+    # /api/posts?page=2 처럼 요청합니다. 최신 글부터 한 페이지만큼만 가져옵니다.
+    total = db.posts.count_documents({})
+    total_pages = max(1, (total + PAGE_SIZE - 1) // PAGE_SIZE)  # 나머지가 있으면 올림합니다.
+
+    # 숫자가 아니면 1페이지, 범위를 벗어나면 가장 가까운 페이지를 보여줍니다.
+    page = request.args.get("page", 1, type=int)
+    page = min(max(page, 1), total_pages)
+
+    posts = db.posts.find().sort("_id", -1).skip((page - 1) * PAGE_SIZE).limit(PAGE_SIZE)
+    return jsonify({
+        "posts": [to_json(post) for post in posts],
+        "page": page,
+        "total_pages": total_pages,
+    })
 
 
 @app.route("/api/posts/<post_id>")
