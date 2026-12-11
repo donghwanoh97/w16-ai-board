@@ -56,7 +56,14 @@ app/
 - 로직은 `services`에 모아 두기 때문에, MCP와 Agent는 REST API 없이도 같은 로직을 재사용할 수 있습니다.
 
 그 밖의 선택 이유는 다음과 같습니다.
-- **FastAPI**: Python이라 AI SDK와 벡터 검색 라이브러리를 바로 쓸 수 있고, 화면과 JSON API를 한 서버에서 함께 제공할 수 있습니다.
+- **FastAPI**: Python이라 AI SDK와 벡터 검색 라이브러리를 바로 쓸 수 있고, 화면과 JSON API를 한 서버에서 함께 제공할 수 있습니다. 게시판만 놓고 보면 Flask가 조금 더 단순하지만, RAG, MCP, Agent까지 갈 계획이라 처음부터 FastAPI를 골랐습니다.
+  - **비동기(async)**: LLM 답변은 몇 초에서 수십 초가 걸립니다. FastAPI는 기다리는 동안 다른 요청을 처리하고, 답변 스트리밍도 기본 기능으로 됩니다. Flask는 기본이 동기라서 기다리는 동안 작업자가 묶입니다.
+  - **타입과 Pydantic**: LLM 도구 호출, MCP 도구, Agent 입출력이 모두 "타입이 정해진 JSON"입니다. FastAPI는 Pydantic 모델로 요청과 응답의 타입을 자동으로 검사합니다.
+    - 입력 검사: 필수 필드가 없거나 길이 제한을 넘으면 함수가 실행되기 전에 422 에러와 함께 어느 필드가 왜 틀렸는지 돌려줍니다.
+    - 출력 정리: `response_model`에 없는 필드(예: 비밀번호)는 응답에서 자동으로 빠집니다.
+    - 자동 문서: 서버 실행 후 `/docs`에서 API 목록, 입력과 출력 스키마(필드 이름, 타입, 필수 여부, 길이 제한)를 보고 "Try it out" 버튼으로 바로 호출해 볼 수 있습니다. `/redoc`에는 읽기용 문서가 있습니다.
+    - 참고: Jinja2로 HTML을 돌려주는 페이지는 응답 스키마가 표시되지 않습니다. `/docs`가 제대로 쓸모 있는 건 AI 질문 API(`/api/ask`)처럼 JSON을 주고받는 API입니다.
+  - **생태계 궁합**: 공식 MCP Python SDK, OpenAI와 Anthropic의 async 클라이언트, LangChain 등이 async와 Pydantic 기반이라 바로 맞물립니다.
 - **SQLite**: 별도 DB 서버 없이 파일 하나로 동작해서 설정이 간단합니다.
 - **SQLAlchemy**: SQL을 직접 쓰는 대신 Python 클래스와 객체로 DB를 다루는 ORM입니다.
   - 테이블을 Python 클래스로 정의하니까 코드가 읽기 쉽고 오타를 줄일 수 있습니다.
