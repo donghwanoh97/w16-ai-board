@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>글쓰기 - w16 AI 게시판</title>
+</head>
+<body>
+  <h1>글쓰기</h1>
+  <form id="post-form">
+    <p><input name="title" placeholder="제목" required></p>
+    <p><input name="author" placeholder="작성자" required></p>
+    <p><textarea name="content" placeholder="내용" rows="5" required></textarea></p>
+    <p><input name="tags" placeholder="태그 (쉼표로 구분)"></p>
+    <button>등록</button>
+    <a href="/">취소</a>
+    <p id="error" role="alert"></p>
+  </form>
+
+  <script>
+    // 등록 버튼을 누르면 입력값을 API로 보내고, 저장되면 목록 페이지로 돌아갑니다.
+    document.querySelector("#post-form").addEventListener("submit", async (event) => {
+      event.preventDefault(); // 페이지가 새로고침되는 기본 동작을 막습니다.
+      const error = document.querySelector("#error");
+      error.textContent = "";
+
+      const post = Object.fromEntries(new FormData(event.target));
+      post.tags = post.tags.split(","); // "AI, RAG" -> ["AI", " RAG"] (공백은 서버가 정리합니다)
+
+      const response = await fetch("/api/posts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(post),
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        error.textContent = data.error ?? "글을 저장하지 못했습니다.";
+        return;
+      }
+      location.href = "/";
+    });
+  </script>
+</body>
+</html>

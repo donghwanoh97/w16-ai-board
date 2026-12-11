@@ -3,10 +3,20 @@
 <head>
   <meta charset="UTF-8">
   <title>w16 AI 게시판</title>
+  <style>
+    th, td { padding: 4px 12px; text-align: left; }
+  </style>
 </head>
 <body>
   <h1>w16 AI 게시판</h1>
-  <ul id="posts"></ul>
+  <!-- 버튼을 누르면 글쓰기 페이지로 이동합니다. -->
+  <form action="/write.html"><button>글쓰기</button></form>
+  <table>
+    <thead>
+      <tr><th>제목</th><th>작성자</th><th>태그</th><th>작성일</th></tr>
+    </thead>
+    <tbody id="posts"></tbody>
+  </table>
 
   <script>
     // 게시글 목록을 API에서 받아 화면에 그립니다.
@@ -14,9 +24,18 @@
       const response = await fetch("/api/posts");
       const posts = await response.json();
       for (const post of posts) {
-        const li = document.createElement("li");
-        li.textContent = `${post.title} - ${post.author}`;
-        document.querySelector("#posts").append(li);
+        const row = document.querySelector("#posts").insertRow();
+        const date = new Date(post.created_at).toLocaleDateString("ko-KR");
+
+        // 제목을 누르면 상세 페이지로 이동합니다.
+        const link = document.createElement("a");
+        link.href = `/post.html?id=${post._id}`;
+        link.textContent = post.title;
+        row.insertCell().append(link);
+
+        for (const text of [post.author, post.tags.join(", "), date]) {
+          row.insertCell().textContent = text;
+        }
       }
     }
     loadPosts();
