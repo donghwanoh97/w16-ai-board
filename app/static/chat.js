@@ -10,7 +10,7 @@ document.body.insertAdjacentHTML("beforeend", `
       <button id="chat-close" aria-label="닫기">✕</button>
     </div>
     <div id="chat-messages" aria-live="polite">
-      <p class="answer">안녕하세요! 게시판 글에 대해 궁금한 것을 물어보세요.</p>
+      <p class="answer">안녕하세요! 궁금한 것을 물어보세요.</p>
     </div>
     <form id="chat-form">
       <input name="question" placeholder="질문을 입력하세요" aria-label="질문" autocomplete="off" required autofocus>
@@ -49,16 +49,32 @@ function addMessage(type, text) {
   message.textContent = text;
   chatMessages.append(message);
   chatMessages.scrollTop = chatMessages.scrollHeight; // 맨 아래로 스크롤
+  return message;
 }
 
-document.querySelector("#chat-form").addEventListener("submit", (event) => {
+document.querySelector("#chat-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const input = event.target.elements.question;
+  const button = event.target.querySelector("button");
   const question = input.value.trim();
-  if (!question) return;
+  if (!question || button.disabled) return;
   addMessage("question", question);
   input.value = "";
 
-  // TODO: POST /api/ask가 생기면 여기서 질문을 보내고 답변을 보여줍니다.
-  addMessage("answer", "AI 답변 기능은 아직 준비 중입니다.");
+  // 답변이 올 때까지 안내 문구를 보여주고, 같은 자리에 답변을 넣습니다.
+  button.disabled = true;
+  const answer = addMessage("answer", "답변을 쓰고 있어요…");
+  try {
+    const response = await fetch("/api/ask", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question }),
+    });
+    const data = await response.json();
+    answer.textContent = response.ok ? data.answer : data.error;
+  } catch {
+    answer.textContent = "서버에 연결할 수 없습니다.";
+  }
+  button.disabled = false;
+  chatMessages.scrollTop = chatMessages.scrollHeight;
 });
