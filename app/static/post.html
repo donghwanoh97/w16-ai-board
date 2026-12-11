@@ -24,9 +24,20 @@
       <a href="/">목록으로</a>
       <div id="actions" hidden>
         <a id="edit">수정</a>
-        <button id="delete">삭제</button>
+        <button id="delete" class="delete">삭제</button>
       </div>
     </footer>
+
+    <section id="comments" hidden>
+      <h2>댓글 <span id="comment-count"></span></h2>
+      <div id="comment-list"></div>
+      <form id="comment-form">
+        <input name="author" placeholder="작성자" aria-label="작성자" required>
+        <textarea name="content" placeholder="댓글을 입력하세요" aria-label="댓글 내용" required></textarea>
+        <button class="button">댓글 등록</button>
+      </form>
+      <p id="comment-error" class="error" role="alert"></p>
+    </section>
   </main>
 
   <script>
@@ -57,6 +68,8 @@
       document.querySelector("#edit").href = `/write.html?id=${post._id}`;
       document.querySelector("#body").hidden = false;
       document.querySelector("#actions").hidden = false;
+      document.querySelector("#comments").hidden = false;
+      loadComments();
     }
 
     // 삭제 버튼을 누르면 한 번 더 확인한 뒤 지우고 목록으로 돌아갑니다.
@@ -69,6 +82,67 @@
         return;
       }
       location.href = "/";
+    });
+
+    // 요청이 실패하면 오류 메시지를 댓글 영역에 보여주고 false를 돌려줍니다.
+    async function checkComment(response) {
+      const data = response.ok ? {} : await response.json().catch(() => ({}));
+      document.querySelector("#comment-error").textContent =
+        response.ok ? "" : data.error ?? "댓글을 처리하지 못했습니다.";
+      return response.ok;
+    }
+
+    // 댓글 목록을 받아 다시 그립니다.
+    async function loadComments() {
+      const response = await fetch(`${apiUrl}/comments`);
+      if (!(await checkComment(response))) return;
+      const comments = await response.json();
+      document.querySelector("#comment-count").textContent = comments.length;
+      document.querySelector("#comment-list").replaceChildren(...comments.map(drawComment));
+    }
+
+    // 댓글 하나를 HTML 요소로 만듭니다.
+    function drawComment(comment) {
+      const author = document.createElement("span");
+      author.className = "author";
+      author.textContent = comment.author;
+
+      const date = document.createElement("span");
+      date.textContent = new Date(comment.created_at).toLocaleString("ko-KR");
+
+      const remove = document.createElement("button");
+      remove.className = "delete";
+      remove.textContent = "삭제";
+      remove.addEventListener("click", async () => {
+        if (!confirm("이 댓글을 삭제할까요?")) return;
+        const response = await fetch(`/api/comments/${comment._id}`, { method: "DELETE" });
+        if (await checkComment(response)) loadComments();
+      });
+
+      const meta = document.createElement("div");
+      meta.className = "meta";
+      meta.append(author, date, remove);
+
+      const content = document.createElement("p");
+      content.textContent = comment.content;
+
+      const article = document.createElement("article");
+      article.append(meta, content);
+      return article;
+    }
+
+    // 댓글 등록 버튼을 누르면 저장하고 목록을 새로 불러옵니다.
+    document.querySelector("#comment-form").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const form = event.target;
+      const response = await fetch(`${apiUrl}/comments`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(Object.fromEntries(new FormData(form))),
+      });
+      if (!(await checkComment(response))) return;
+      form.reset();
+      loadComments();
     });
 
     loadPost();

@@ -86,11 +86,23 @@ main > h1 { font-size: 40px; }
 #tags .tag { padding: 4px 16px; border: 1px solid #ddd; border-radius: 18px; color: #666; font-size: 14px; }
 .post footer { display: flex; justify-content: space-between; margin-top: 56px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 15px; line-height: 44px; }
 #actions { display: flex; gap: 20px; }
-#delete { padding: 0; border: 0; background: none; color: var(--danger); font: inherit; cursor: pointer; }
+.delete { padding: 0; border: 0; background: none; color: var(--danger); font: inherit; cursor: pointer; }
 
-/* 글쓰기, 수정 */
+/* 댓글 */
+#comments { margin-top: 72px; }
+#comments h2 { font-size: 24px; }
+#comment-list article { padding: 20px 0; border-bottom: 1px solid var(--line); }
+#comment-list .meta { align-items: center; margin: 0; }
+#comment-list .author { color: var(--ink); font-weight: 500; }
+#comment-list .delete { min-height: 44px; margin-left: auto; }
+#comment-list p { margin: 0; white-space: pre-wrap; }
+#comment-form { margin-top: 24px; }
+#comment-form textarea { min-height: 100px; resize: vertical; }
+#comment-form .button { margin-top: 20px; }
+
+/* 글쓰기, 수정, 댓글 입력칸 */
 #post-form { margin-top: 32px; }
-#post-form input, #post-form textarea {
+input, textarea {
   display: block;
   width: 100%;
   padding: 16px 0;
@@ -101,8 +113,8 @@ main > h1 { font-size: 40px; }
   color: var(--ink);
   font: inherit;
 }
-#post-form input:focus, #post-form textarea:focus { outline: none; border-bottom-color: var(--accent); }
-#post-form ::placeholder { color: var(--gray); opacity: 1; }
+input:focus, textarea:focus { outline: none; border-bottom-color: var(--accent); }
+::placeholder { color: var(--gray); opacity: 1; }
 #post-form input[name="title"] { font-family: var(--serif); font-size: 32px; }
 #post-form textarea { min-height: 320px; font-size: 18px; font-weight: 300; line-height: 1.9; resize: vertical; }
 .form-actions { display: flex; align-items: center; gap: 24px; margin-top: 32px; }

@@ -32,15 +32,33 @@ def to_object_id(post_id):
     return ObjectId(post_id) if ObjectId.is_valid(post_id) else None
 
 
+def comment_to_json(comment):
+    return {
+        "_id": str(comment["_id"]),
+        "post_id": str(comment["post_id"]),
+        "author": comment["author"],
+        "content": comment["content"],
+        "created_at": comment["_id"].generation_time.isoformat(),
+    }
+
+
+def read_text_fields(data, fields):
+    # 필요한 값을 꺼냅니다. 빈 값이나 문자열이 아닌 값이 하나라도 있으면 None을 돌려줍니다.
+    result = {}
+    for field in fields:
+        value = data.get(field) if isinstance(data, dict) else None
+        if not isinstance(value, str) or not value.strip():
+            return None
+        result[field] = value.strip()
+    return result
+
+
 def read_post_input():
     # 글쓰기와 수정이 함께 쓰는 입력 검사입니다. (post, 오류 메시지)를 돌려줍니다.
     data = request.get_json()
-    post = {}
-    for field in ("title", "content", "author"):
-        value = data.get(field) if isinstance(data, dict) else None
-        if not isinstance(value, str) or not value.strip():
-            return None, "제목, 내용, 작성자를 모두 입력해 주세요."
-        post[field] = value.strip()
+    post = read_text_fields(data, ("title", "content", "author"))
+    if post is None:
+        return None, "제목, 내용, 작성자를 모두 입력해 주세요."
 
     # 태그는 선택 입력입니다. 앞뒤 공백과 빈 태그를 없앱니다.
     tags = data.get("tags", [])
@@ -89,7 +107,39 @@ def delete_post(post_id):
     result = db.posts.delete_one({"_id": to_object_id(post_id)})
     if result.deleted_count == 0:
         return jsonify({"error": NOT_FOUND}), 404
+    db.comments.delete_many({"post_id": to_object_id(post_id)})  # 글에 달린 댓글도 함께 지웁니다.
     return "", 204  # 204: 성공했고 돌려줄 내용이 없다는 뜻입니다.
+
+
+@app.route("/api/posts/<post_id>/comments")
+def list_comments(post_id):
+    post = db.posts.find_one({"_id": to_object_id(post_id)})
+    if post is None:
+        return jsonify({"error": NOT_FOUND}), 404
+    # 댓글은 먼저 쓴 것부터 보여줍니다.
+    comments = db.comments.find({"post_id": post["_id"]}).sort("_id", 1)
+    return jsonify([comment_to_json(comment) for comment in comments])
+
+
+@app.route("/api/posts/<post_id>/comments", methods=["POST"])
+def create_comment(post_id):
+    comment = read_text_fields(request.get_json(), ("author", "content"))
+    if comment is None:
+        return jsonify({"error": "작성자와 내용을 모두 입력해 주세요."}), 400
+    post = db.posts.find_one({"_id": to_object_id(post_id)})
+    if post is None:
+        return jsonify({"error": NOT_FOUND}), 404
+    comment["post_id"] = post["_id"]
+    db.comments.insert_one(comment)
+    return jsonify(comment_to_json(comment)), 201
+
+
+@app.route("/api/comments/<comment_id>", methods=["DELETE"])
+def delete_comment(comment_id):
+    result = db.comments.delete_one({"_id": to_object_id(comment_id)})
+    if result.deleted_count == 0:
+        return jsonify({"error": "댓글을 찾을 수 없습니다."}), 404
+    return "", 204
 
 
 if __name__ == "__main__":
