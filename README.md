@@ -1,1 +1,49 @@
 # w16-ai-board
+
+## 프로젝트 목표
+
+작은 게시판 웹 애플리케이션을 만들고, 그 위에 AI 도우미 기능을 붙입니다.
+
+게시판 자체는 복잡하지 않아도 됩니다. 중요한 것은 **게시글 데이터가 AI 검색, 도구 호출, 에이전트 판단에 어떻게 사용되는지** 이해하고 설명할 수 있는 것입니다.
+
+## 기술 스택
+
+| 구분 | 선택 |
+| --- | --- |
+| Frontend | HTML + CSS + JavaScript |
+| API 호출 | fetch |
+| Backend | Flask (Python) |
+| Database | MongoDB (PyMongo) |
+| AI API | OpenAI API |
+| Vector Store | Chroma |
+| 구조 | `routes`(JSON API 입구)와 `services`(순수 로직) 분리 |
+
+### 동작 방식 (CSR)
+
+- 서버는 HTML을 만들지 않고 JSON API만 제공합니다.
+- 브라우저의 JavaScript가 `fetch`로 API를 호출하고, 받은 JSON으로 게시판 목록, 보기, 쓰기 화면과 AI 질문창을 그립니다.
+
+### 확장
+
+- 도구 호출(Tool calling), MCP 서버, Agent가 모두 `services` 함수를 재사용합니다.
+- 로직이 `services`에 모여 있어서, MCP와 Agent는 REST API를 거치지 않고도 같은 로직을 쓸 수 있습니다.
+
+## 폴더 구조
+
+```
+app/
+  app.py         # Flask 앱 진입점
+  db.py          # MongoDB 연결
+  services/      # 순수 로직 (게시글 CRUD, 검색, AI 질문 등)
+  routes/        # JSON API 입구
+  static/        # HTML, CSS, JS (화면)
+```
+
+## 왜 이렇게 정했나
+
+- **HTML + CSS + JavaScript (CSR)**: 빌드 도구 없이 바로 시작할 수 있습니다. API가 처음부터 생겨서 화면, 도구 호출, MCP가 같은 API와 로직을 함께 쓸 수 있고, AI 답변처럼 화면 일부만 바뀌는 기능을 만들기 쉽습니다.
+- **fetch**: 브라우저 내장 기능이라 별도 라이브러리가 필요 없습니다.
+- **Flask**: 구조가 단순하고 코드량이 적어서 작은 게시판을 빠르게 만들고 AI 부분에 시간을 쓸 수 있습니다. Python이라 OpenAI SDK와 Chroma를 바로 쓸 수 있습니다.
+- **MongoDB**: 게시글을 JSON과 비슷한 문서로 그대로 저장하므로, API 응답이나 LLM에 넘길 데이터로 바꾸기 쉽습니다. 스키마를 미리 고정하지 않아도 돼서 필드를 추가하기 편합니다.
+- **OpenAI API**: 텍스트 생성과 임베딩을 한 API로 해결할 수 있고, 도구 호출을 지원합니다.
+- **Chroma**: Python에서 설치만 하면 로컬에서 바로 쓸 수 있는 벡터 DB라, 게시글 임베딩을 저장하고 비슷한 글을 찾는 RAG 검색을 간단히 구현할 수 있습니다.
