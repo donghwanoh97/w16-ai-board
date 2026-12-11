@@ -1,4 +1,4 @@
-# w16-ai-board
+# jungle-ai-board
 
 ## 프로젝트 목표
 

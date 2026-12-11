@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>AI-Board</title>
+  <title>Jungle AI Board</title>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
   <header>
-    <a class="logo" href="/">AI-Board</a>
+    <a class="logo" href="/">Jungle AI Board</a>
     <a class="button" href="/write.html">글쓰기</a>
   </header>
   <main class="post">
@@ -54,7 +54,7 @@
         return;
       }
       const date = new Date(post.created_at).toLocaleString("ko-KR");
-      document.title = `${post.title} - AI-Board`;
+      document.title = `${post.title} - Jungle AI Board`;
       document.querySelector("#title").textContent = post.title;
       document.querySelector("#author").textContent = `by ${post.author}`;
       document.querySelector("#date").textContent = date;
