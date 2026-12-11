@@ -6,6 +6,20 @@
 </head>
 <body>
   <h1>w16 AI 게시판</h1>
-  <p>게시글 목록이 여기에 표시될 예정입니다.</p>
+  <ul id="posts"></ul>
+
+  <script>
+    // 게시글 목록을 API에서 받아 화면에 그립니다.
+    async function loadPosts() {
+      const response = await fetch("/api/posts");
+      const posts = await response.json();
+      for (const post of posts) {
+        const li = document.createElement("li");
+        li.textContent = `${post.title} - ${post.author}`;
+        document.querySelector("#posts").append(li);
+      }
+    }
+    loadPosts();
+  </script>
 </body>
 </html>
